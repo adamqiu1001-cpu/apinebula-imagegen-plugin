@@ -4,12 +4,13 @@
 
 | 模型 | APINebula 分组 | 方式 |
 | --- | --- | --- |
-| `gpt-image-*`（如 `gpt-image-2.5`） | gpt-image | 异步任务：提交、查询、下载 |
+| `gpt-image`（如 `gpt-image-2.6`） | gpt-image-2-1k | 异步任务，提交后按编号查询和下载 |
+| `image2-4k`（如 `gpt-image-2.6-flare`） | image2-4k | 同步生成或编辑，固定请求 3840×2160 横图，核验实际像素 |
 | `gemini-*-flash-image`（默认）、`gemini-*-pro-image` 等 | nanobanana | 同步，一次返回图片；可设比例和 1K/2K/4K |
 
-模型版本不写死：每次提交前按你的 Key 查可用模型，自动用同系列最新版。中转站把 `gpt-image-2.5` 升级成 `gpt-image-2.6` 后不用改任何东西。
+模型版本不写死：每次提交前按你的 Key 查可用模型，自动用同系列最新版。4K 别名优先选择 Flare 系列。
 
-使用 `gpt-image` 别名时，如果模型列表暂时不可用，插件会在上传参考图和创建任务前停止。等 `models --group gpt-image` 能列出模型后，再用原命令提交即可。
+`gpt-image` 和 `image2-4k` 别名遇到临时网络故障时会重查一次模型列表。列表仍不可用时，会在上传参考图和创建任务前停止。普通 GPT 使用 `submit --wait 40` 可在同一进程内查询并下载，后续只需用 `status` 查询原任务。生成请求不会自动重发。
 
 连续修改（"再亮一点""改成白天"）自动沿用本聊天上一张成功出图，不用重复附图。
 
@@ -47,9 +48,10 @@ codex plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin
 ```text
 python3 "<技能目录>/scripts/run.py" configure-key --group nanobanana
 python3 "<技能目录>/scripts/run.py" configure-key --group gpt-image
+python3 "<技能目录>/scripts/run.py" configure-key --group image2-4k
 ```
 
-只配一把也行，脚本默认用已配置的分组。不确定 Key 属于哪个分组：`python3 "<技能目录>/scripts/run.py" models --group nanobanana`。Key 存在 `~/.config/codex-imagegen/`，不在仓库里，不要分享这个目录。
+只配置要用的分组即可。普通 GPT 保留原 Key 文件和 `gpt-image` 命令名，也接受 `gpt-image-2-1k`。配置多组时按普通 GPT、nanobanana、image2-4k 的顺序选择，可用 `APINEBULA_DEFAULT_MODEL` 指定默认值。不确定 Key 属于哪个分组：`python3 "<技能目录>/scripts/run.py" models --group nanobanana`。Key 存在 `~/.config/codex-imagegen/`，不在仓库里，不要分享这个目录。
 
 第一次运行会在用户目录建一个独立 Python 环境（约一分钟），插件更新不会删掉它。
 
@@ -57,14 +59,15 @@ python3 "<技能目录>/scripts/run.py" configure-key --group gpt-image
 
 - `用 nanobanana 画一张赛博朋克城市夜景，16:9，2K。`
 - `用 gpt image 画一张雨后的森林，安静的水彩风格。`（自动用最新版本；要指定版本就直接说，如 gpt-image-2.6）
+- `用 GPT 4K 画一张横屏风景壁纸。`（image2-4k 分组，直接调用时用 `--model image2-4k`）
 - `把上一张改成白天。`（沿用上一张的模型和图片）
 - `以我附上的图片为参考，换成夜景。`
 
-本地参考图：nanobanana 直接内联发给 APINebula；gpt-image 的异步接口只收链接，会临时上传到 tmpfiles.org（一小时后由服务方删除，有效期内持有直链者可访问），上传前会先征得你同意。
+本地参考图由 nanobanana 内联发送，image2-4k 直接发送原文件。普通 gpt-image 的异步接口只收链接，会临时上传到 tmpfiles.org（一小时后由服务方删除，有效期内持有直链者可访问），通过技能使用时会先确认授权。手动执行普通 GPT 的 `--image` 会直接上传，私有存储请先配置 S3 并加 `--upload-provider s3`。
 
 Banana 图生图默认优化本地参考图（包括用上一张续改）：符合条件的静态、不透明 PNG 仅在转为高质量 JPEG 后更小时才以 JPEG 发送，尺寸和原文件不变。带透明通道、动画或自定义色彩配置的 PNG 不转码，在线参考图和生成结果也不转码。JPEG 有轻微失真；需要原样发送时，直接说「保留原始 PNG」，或加 `--keep-reference-format`。
 
-Banana 请求中断时，先保留输出目录中的 `state.json`，用 `submission_started_at` 核对平台用量。`diagnostic` 只记录失败阶段、错误类别、耗时和已收到的 HTTP 状态；没有可查询的任务编号，也不会自动重发。
+Banana 或 GPT 4K 请求中断时，先保留输出目录中的 `state.json`，用 `submission_started_at` 核对平台用量。`diagnostic` 只记录失败阶段、错误类别、耗时和已收到的 HTTP 状态；没有可查询的任务编号，也不会自动重发。
 
 详见 [安装与配置](skills/apinebula-imagegen/references/setup.md)、[Skill 指令](skills/apinebula-imagegen/SKILL.md)、[验证记录](验证记录.md)。
 
@@ -85,7 +88,7 @@ install.py                        不用插件时的普通技能安装器
 
 ```text
 python3 skills/apinebula-imagegen/scripts/run.py --setup       # 建 Python 环境（放在用户目录，不进仓库）
-python3 skills/apinebula-imagegen/scripts/run.py --self-test   # 64 项离线测试，不需要 Key，不产生费用
+python3 skills/apinebula-imagegen/scripts/run.py --self-test   # 运行离线测试，不需要 Key，不产生费用
 claude plugin validate .                                       # 检查 Claude Code 插件清单
 ```
 

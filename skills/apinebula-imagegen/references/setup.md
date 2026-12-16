@@ -56,22 +56,26 @@ macOS：
 ```sh
 python3 "$RUN" configure-key --group nanobanana
 python3 "$RUN" configure-key --group gpt-image
+python3 "$RUN" configure-key --group image2-4k
 ```
 
 Windows PowerShell：
 
 ```powershell
 py -3 "$RUN" configure-key --group nanobanana
+py -3 "$RUN" configure-key --group gpt-image
+py -3 "$RUN" configure-key --group image2-4k
 ```
 
 | 分组 | 可用模型（举例，以 `models` 实际返回为准） | 文件 | 环境变量 |
 | --- | --- | --- | --- |
-| gpt-image | `gpt-image-2.5` | `~/.config/codex-imagegen/apinebula-api-key` | `APINEBULA_API_KEY` |
+| gpt-image-2-1k（兼容命令名 gpt-image） | `gpt-image-2.6` | `~/.config/codex-imagegen/apinebula-api-key` | `APINEBULA_API_KEY` |
+| image2-4k | `gpt-image-2.6-flare` | `~/.config/codex-imagegen/apinebula-image2-4k-key` | `APINEBULA_IMAGE2_4K_API_KEY` |
 | nanobanana | `gemini-3.1-flash-image`、`gemini-3-pro-image-preview`、`gemini-2.5-flash-image` 等 | `~/.config/codex-imagegen/apinebula-nanobanana-key` | `APINEBULA_NANOBANANA_API_KEY` |
 
 - 在 APINebula 控制台"令牌管理"创建对应分组的令牌，建议"模型可用列表"留空。不是 OpenAI、Google 或 Anthropic 的 Key。
-- 只配了一把也能用：脚本默认选已配置的那个分组。两把都配时默认 `gpt-image`，可设环境变量 `APINEBULA_DEFAULT_MODEL=nanobanana` 改默认（也可以写完整模型名）。
-- 模型名不用写死：`--model gpt-image`、`nanobanana`、`nanobanana-pro` 每次提交前按这把 Key 的模型列表解析成最新版本，中转站从 2.5 升到 2.6 时不用改任何东西。写了完整名字但已下线时，自动换成同系列最新版并在输出里注明；加 `--strict-model` 则改为报错。
+- 只配了一把也能用：脚本默认选已配置的那个分组。配置多个分组时按 `gpt-image`、`nanobanana`、`image2-4k` 的顺序选择，可设环境变量 `APINEBULA_DEFAULT_MODEL=nanobanana` 改默认（也可以写完整模型名）。
+- 模型名不用写死：`--model gpt-image`、`image2-4k`、`nanobanana`、`nanobanana-pro` 每次提交前按这把 Key 的模型列表解析成最新版本。4K 优先 Flare，其次同组的 -4k 系列。写了完整名字但已下线时，自动换成同系列最新版并在输出里注明；加 `--strict-model` 则改为报错。
 - 检查 Key 属于哪个分组：`python3 "$RUN" models --group nanobanana`，输出该 Key 能用的模型列表和每个别名当前解析到的模型（`latest`），不建任务。
 - macOS 文件权限 0600；Windows 先用 `icacls` 关闭继承、只授权当前用户再写入，失败则不写入。它是限制权限的本地文件，不是加密保险库；不要同步或分享该目录。
 - 环境变量优先于文件。脚本不读取或修改 `OPENAI_API_KEY`，也不改 Codex/Claude 的模型配置。
@@ -80,7 +84,9 @@ py -3 "$RUN" configure-key --group nanobanana
 
 **nanobanana：** 参考图以 base64 内联在请求里直接发给 APINebula，不经第三方，不需要配置。
 
-**gpt-image：** 异步接口只收 HTTPS 链接，本地图默认临时上传到 tmpfiles.org（`expire=3600`，约一小时后由服务方删除；有效期内持有直链者可访问）。脚本随机化文件名，下载核验原图字节后才提交，不把 Key 发给图床，不在状态文件里记临时链接。授权要求见 SKILL.md。
+**image2-4k** 使用 multipart 将原文件直接发给 APINebula。两种同步分组都不用配置图床。
+
+**普通 gpt-image** 的异步接口只收 HTTPS 链接，本地图默认临时上传到 tmpfiles.org（`expire=3600`，约一小时后由服务方删除；有效期内持有直链者可访问）。脚本随机化文件名，下载核验原图字节后才提交，不把 Key 发给图床，不在状态文件里记临时链接。授权要求见 SKILL.md。
 
 需要私有存储时用 S3 兼容桶：
 
@@ -102,25 +108,28 @@ Codex 按 `CODEX_THREAD_ID`、Claude Code 按 `CLAUDE_CODE_SESSION_ID` 隔离聊
 
 ## 手动执行示例
 
-先写好 UTF-8 `prompt.txt`，在自己的工作目录执行：
+按需选择一个示例。先写好 UTF-8 提示词文件，编辑示例还需准备参考图。Windows PowerShell 将 `python3` 换为 `py -3`。
 
 ```sh
 python3 "$RUN" submit --prompt-file prompt.txt --out-dir output/demo-nb --model nanobanana --aspect-ratio 16:9 --image-size 2K
-python3 "$RUN" submit --prompt-file prompt.txt --out-dir output/demo-gpt --model gpt-image
+python3 "$RUN" submit --prompt-file prompt.txt --out-dir output/demo-gpt --model gpt-image --wait 40
+# 仅在仍排队或处理中时继续查询
 python3 "$RUN" status --state output/demo-gpt/state.json --wait 40 --interval 10
+python3 "$RUN" submit --prompt-file prompt.txt --out-dir output/demo-4k --model image2-4k
+python3 "$RUN" submit --prompt-file edit.txt --out-dir output/edit-4k --model image2-4k --image "source.png"
 ```
 
-nanobanana 的 `submit` 直接返回图片；gpt-image 需要 `status` 查询并下载。结果保存为真实格式的 `image.png`、`image.jpg` 或 `image.webp`。
+nanobanana 和 image2-4k 的 `submit` 直接返回图片。GPT 4K 固定请求 3840×2160 横图，读超时为 1800 秒，以实际像素为准。普通 gpt-image 加 `--wait 40` 后会自动查询并下载，超出等待窗口后仅用 `status` 继续查询。结果保存为真实格式的 `image.png`、`image.jpg` 或 `image.webp`。
 
 ## 故障恢复
 
 - 启动器报 Python 版本不足：安装 Python 3.10+ 后重试。报依赖安装失败：检查网络/代理后重试，或删除上面的环境目录让它重建。
-- 401/403：Key 错误或分组不对。用 `models --group ...` 核对，用 `configure-key --group ...` 更新。环境变量已设置时先确认它没有覆盖新文件（`configure-key` 发现同名环境变量时会提示）。
-- 报 "contains ... invisible, space or non-ASCII character(s)" 或 "rejected by the gateway"（HTTP 400 且没有内容）：Key 里有看不见的字符，请求在 Cloudflare 网关就被拒绝，没到 APINebula，也没建任务。重新运行 `configure-key --group ...` 粘贴 Key，成功后输出里的 `length` 应等于 Key 的字符数。终端粘贴标记和 BOM 会被自动去掉；仍报错时换一个终端窗口粘贴，或检查代理是否改写了请求头。
+- 401/403：检查 Key、分组及令牌的「模型可用列表」。用 `models --group ...` 核对，用 `configure-key --group ...` 更新。环境变量已设置时先确认它没有覆盖新文件（`configure-key` 发现同名环境变量时会提示）。
+- 报 "contains ... invisible, space or non-ASCII character(s)" 或 "rejected by the gateway"（HTTP 400 且没有内容）：检查 Key 里的不可见字符和代理设置。重新运行 `configure-key --group ...` 粘贴 Key，成功后输出里的 `length` 应等于 Key 的字符数。终端粘贴标记和 BOM 会被自动去掉；仍报错时换一个终端窗口粘贴，或检查代理是否改写了请求头。
 - gpt-image 提交 400 `api_error`：多半是 Key 属于 nanobanana 分组。用 `models --group gpt-image` 看列表里有没有 `gpt-image-*`。
 - 报 `Model ... is not available to this key`：中转站下线了这个模型且同系列没有替代。按报错里列出的可用模型改 `--model`，或改用别名。
 - 额度不足或模型不可用：到控制台确认，不要换成其他模型冒充成功。
 - 代理/证书错误：保留 TLS 验证，先检查系统/企业代理及证书。确认能直连后可加 `--direct`，它不改全局网络设置。
 - gpt-image `submission_outcome_unknown` 且无任务编号：不要再提交，查平台任务/用量记录。已有任务编号：重复 `status`。
-- nanobanana `submission_outcome_unknown`：同步请求超时或断网，无法查询；查用量记录后再决定是否用新目录重试。
+- nanobanana 或 image2-4k `submission_outcome_unknown`：同步请求超时或断网，无法查询；查用量记录后再决定是否用新目录重试。
 - 长时间排队（gpt-image）：保留 state.json 稍后继续，脚本不会在后台轮询。

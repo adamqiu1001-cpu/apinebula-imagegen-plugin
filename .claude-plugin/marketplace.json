@@ -11,7 +11,7 @@
     {
       "name": "apinebula-imagegen",
       "source": "./",
-      "description": "APINebula image generation and editing with gpt-image or nanobanana (Gemini) models, following provider model upgrades",
+      "description": "APINebula image generation and editing with GPT Image, image2-4k or nanobanana (Gemini) models",
       "category": "productivity"
     }
   ]

@@ -36,7 +36,7 @@ def install(hosts, destination=None, dependencies=True):
     if dependencies:
         subprocess.run([sys.executable, str(run), "--setup"], check=True)
     print("Configure the key for each APINebula group you use, in your own terminal:")
-    for group in ("nanobanana", "gpt-image"):
+    for group in ("nanobanana", "gpt-image", "image2-4k"):
         print(f'  "{sys.executable}" "{run}" configure-key --group {group}')
     print("PowerShell: prefix the quoted command with &")
     print("Start a new Codex / Claude Code conversation and ask for an APINebula image.")

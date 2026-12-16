@@ -10,6 +10,8 @@ __pycache__/
 .env.*
 .config/
 apinebula-api-key
+apinebula-nanobanana-key
+apinebula-image2-4k-key
 apinebula-storage.json
 *.pem
 *.key

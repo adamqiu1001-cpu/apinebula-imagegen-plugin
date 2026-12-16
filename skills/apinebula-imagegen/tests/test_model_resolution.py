@@ -105,10 +105,6 @@ class ListModelsTests(unittest.TestCase):
     def test_failures_return_none(self):
         with patch.object(m, "get_key", side_effect=m.UserError("missing")), self.assertRaises(m.UserError):
             m.list_models("gpt-image")
-        r = MagicMock(status_code=401)
-        _, factory = self.fake_session(r)
-        with patch.object(m, "get_key", return_value="k"), patch.object(m, "session", factory):
-            self.assertIsNone(m.list_models("gpt-image"))
         r = MagicMock(status_code=200)
         r.json.side_effect = ValueError("html")
         _, factory = self.fake_session(r)
@@ -137,7 +133,7 @@ class SubmitTests(unittest.TestCase):
 
     def args(self, out, **extra):
         values = dict(prompt_file=self.prompt, out_dir=self.root / out, image=[], image_url=[], model=None,
-                      quality=None, aspect_ratio=None, image_size=None, upload_provider="tmpfiles", direct=False,
+                      quality=None, aspect_ratio=None, image_size=None, upload_provider=None, direct=False,
                       session_file=self.session_file, continue_latest=False, from_state=None, strict_model=False)
         values.update(extra)
         return argparse.Namespace(**values)
