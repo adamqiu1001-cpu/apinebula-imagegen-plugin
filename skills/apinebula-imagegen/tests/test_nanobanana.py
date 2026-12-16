@@ -83,7 +83,7 @@ class NanoCase(unittest.TestCase):
     def make_args(self, out, **extra):
         values = dict(prompt_file=self.prompt, out_dir=self.root / out, image=[], image_url=[],
                       model="gemini-3.1-flash-image", quality=None, aspect_ratio=None, image_size=None,
-                      upload_provider="tmpfiles", direct=False, session_file=self.session_file,
+                      upload_provider=None, direct=False, session_file=self.session_file,
                       continue_latest=False, from_state=None)
         values.update(extra)
         return argparse.Namespace(**values)
@@ -163,7 +163,7 @@ class GenerationTests(NanoCase):
         client = self.run_submit(args)
         client.post.assert_called_once()
         url = client.post.call_args.args[0]
-        self.assertEqual(url, "https://img-api.apinebula.ai/v1beta/models/gemini-3.1-flash-image:generateContent")
+        self.assertEqual(url, "https://img-api.apinebula.cc/v1beta/models/gemini-3.1-flash-image:generateContent")
         kwargs = client.post.call_args.kwargs
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer " + SECRET)
         self.assertFalse(kwargs["allow_redirects"])

@@ -1,7 +1,7 @@
 {
   "name": "apinebula-imagegen",
-  "version": "2.1.2",
-  "description": "Generate and edit images through APINebula with gpt-image (async tasks) or nanobanana Gemini models; model versions follow the provider's upgrades automatically.",
+  "version": "2.2.0",
+  "description": "Generate and edit images through APINebula with asynchronous GPT Image tasks, image2-4k or nanobanana (Gemini). Model aliases follow provider upgrades.",
   "author": {
     "name": "adamqiu1001-cpu",
     "url": "https://github.com/adamqiu1001-cpu"
@@ -9,12 +9,12 @@
   "homepage": "https://github.com/adamqiu1001-cpu/apinebula-imagegen-plugin",
   "repository": "https://github.com/adamqiu1001-cpu/apinebula-imagegen-plugin",
   "license": "MIT",
-  "keywords": ["image-generation", "image-editing", "apinebula", "gpt-image", "nanobanana", "gemini"],
+  "keywords": ["image-generation", "image-editing", "apinebula", "gpt-image", "image2-4k", "nanobanana", "gemini"],
   "skills": "./skills/",
   "interface": {
     "displayName": "APINebula ImageGen",
-    "shortDescription": "APINebula 生图改图：gpt-image 与 nanobanana (Gemini)，自动跟随模型升级",
-    "longDescription": "通过 APINebula 生成和修改图片。gpt-image 走异步任务接口，nanobanana 分组的 Gemini 模型走同步接口，模型版本按 Key 的可用列表自动取最新；连续修改沿用本聊天上一张成功出图，不用重复附图。Key 由使用者在本机终端隐藏输入。",
+    "shortDescription": "APINebula 生图改图：GPT Image、GPT 4K 与 nanobanana (Gemini)",
+    "longDescription": "通过 APINebula 生成和修改图片。普通 GPT Image 走异步任务接口，image2-4k 和 nanobanana 走同步接口，模型版本按 Key 的可用列表自动取最新；连续修改沿用本聊天上一张成功出图，不用重复附图。Key 由使用者在本机终端隐藏输入。",
     "developerName": "adamqiu1001-cpu",
     "category": "Productivity",
     "capabilities": ["Read", "Write"],

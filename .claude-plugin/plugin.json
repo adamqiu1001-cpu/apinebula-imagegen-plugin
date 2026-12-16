@@ -1,8 +1,8 @@
 {
   "name": "apinebula-imagegen",
   "displayName": "APINebula ImageGen",
-  "version": "2.1.2",
-  "description": "Generate and edit images through APINebula with gpt-image (async tasks) or nanobanana Gemini models; model versions follow the provider's upgrades automatically. Follow-up edits reuse the last image in the chat.",
+  "version": "2.2.0",
+  "description": "Generate and edit images through APINebula with asynchronous GPT Image tasks, image2-4k or nanobanana (Gemini). Model aliases follow provider upgrades. Follow-up edits reuse the last image in the chat.",
   "author": {
     "name": "adamqiu1001-cpu",
     "url": "https://github.com/adamqiu1001-cpu"
@@ -10,5 +10,5 @@
   "homepage": "https://github.com/adamqiu1001-cpu/apinebula-imagegen-plugin",
   "repository": "https://github.com/adamqiu1001-cpu/apinebula-imagegen-plugin",
   "license": "MIT",
-  "keywords": ["image-generation", "image-editing", "apinebula", "gpt-image", "nanobanana", "gemini"]
+  "keywords": ["image-generation", "image-editing", "apinebula", "gpt-image", "image2-4k", "nanobanana", "gemini"]
 }

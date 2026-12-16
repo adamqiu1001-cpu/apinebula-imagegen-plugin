@@ -55,6 +55,18 @@ class WorkflowTests(WorkflowCase):
                 m.submit(self.args)
             again.assert_not_called()
 
+    def test_unexpected_task_status_cannot_leak_provider_data_or_lose_id(self):
+        invalid = {"message": "https://cdn.example.com/img?sig=secret"}
+        out = io.StringIO()
+        with patch("sys.stdout", out):
+            self.create({"id": "task_test", "status": invalid})
+            with patch.object(m, "api_call", return_value={"status": invalid["message"]}):
+                m.status(self.state_args())
+        state = self.state_args().state.read_text(encoding="utf-8")
+        self.assertNotIn("sig=secret", state + out.getvalue())
+        self.assertEqual(json.loads(state)["task_id"], "task_test")
+        self.assertEqual(json.loads(state)["phase"], "unknown")
+
     def test_url_reference_uses_edits(self):
         self.args.image_url = ["https://example.com/reference.png"]
         call = self.create()
@@ -350,10 +362,21 @@ class TemporaryUploadTests(WorkflowCase):
         self.assertEqual(state["uploads"][0]["provider"], "tmpfiles")
 
     def test_cli_local_image_defaults_to_tmpfiles_and_allows_s3_override(self):
+        image = self.root / "ref.png"
+        Image.new("RGB", (8, 8)).save(image)
         for extra, expected in (([], "tmpfiles"), (["--upload-provider", "s3"], "s3")):
-            with self.subTest(provider=expected), patch.object(m.sys, "argv", ["apinebula_image.py", "submit", "--prompt-file", str(self.prompt), "--out-dir", str(self.root / "cli"), "--image", "ref.png"] + extra), patch.object(m, "submit") as submit:
-                self.assertEqual(m.main(), 0)
-                self.assertEqual(submit.call_args.args[0].upload_provider, expected)
+            argv = ["submit", "--prompt-file", str(self.prompt), "--out-dir", str(self.root / expected),
+                    "--model", "gpt-image", "--image", str(image)] + extra
+            with (self.subTest(provider=expected),
+                  patch.object(m, "storage", return_value={"endpoint": "https://example.com", "bucket": "test"}),
+                  patch.object(m, "storage_client") as storage,
+                  patch.object(m, "upload_tmpfiles", return_value=("https://tmpfiles.org/dl/42/ref.png", {})) as tmp,
+                  patch.object(m, "api_call", return_value={"id": "task_test"}) as api):
+                storage.return_value.generate_presigned_url.return_value = "https://example.com/test"
+                self.assertEqual(m.main_with_args(argv), 0)
+                self.assertEqual(tmp.called, expected == "tmpfiles")
+                self.assertEqual(storage.return_value.put_object.called, expected == "s3")
+                api.assert_called_once()
 
     def test_tmpfiles_response_must_point_to_provider(self):
         for bad in ("https://evil.example/42/ref.png", "https://user:secret@tmpfiles.org/42/ref.png", "https://tmpfiles.org/", "https://tmpfiles.org/42/ref.png?secret=x"):

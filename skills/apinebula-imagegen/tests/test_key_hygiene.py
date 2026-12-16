@@ -132,12 +132,74 @@ class GatewayRefusalTests(unittest.TestCase):
 
     def args(self, out, model):
         return argparse.Namespace(prompt_file=self.prompt, out_dir=self.root / out, image=[], image_url=[], model=model,
-                                  quality=None, aspect_ratio=None, image_size=None, upload_provider="tmpfiles",
+                                  quality=None, aspect_ratio=None, image_size=None, upload_provider=None,
                                   direct=False, session_file=self.root / "s.json", continue_latest=False,
                                   from_state=None, strict_model=False)
 
     def state(self, args):
         return json.loads((args.out_dir / "state.json").read_text(encoding="utf-8"))
+
+    def test_discovery_recovers_then_polls_same_task_after_500_with_one_post(self):
+        from requests.exceptions import ReadTimeout
+        client, factory = fake_session()
+        client.get.side_effect = [ReadTimeout(), response(200, {"data": [{"id": "gpt-image-2.6"}]})]
+        client.request.side_effect = [
+            response(200, {"id": "task_one", "status": "queued"}),
+            response(500, {"error": {"message": "PROVIDER_BODY"}}),
+            response(200, {"status": "completed", "detail": {"data": [{"download_url": "https://cdn.example.com/out"}]}})]
+        args = self.args("recovered", "gpt-image")
+        args.wait = 40
+        with (patch.object(m, "session", factory), patch.object(m, "sleep") as sleep,
+              patch.object(m, "download", return_value=(args.out_dir / "image.png", (32, 32))),
+              patch("sys.stdout", io.StringIO()) as out):
+            m.submit(args)
+        self.assertEqual(client.get.call_count, 2)
+        calls = client.request.call_args_list
+        self.assertEqual([c.args[0] for c in calls], ["POST", "GET", "GET"])
+        self.assertEqual(calls[0].kwargs["json"]["model"], "gpt-image-2.6")
+        self.assertEqual(calls[1].args[1], calls[2].args[1])
+        self.assertIn("task_one", calls[1].args[1])
+        sleep.assert_called_once_with(10)
+        self.assertEqual(self.state(args)["phase"], "completed")
+        self.assertIn("submission_started_at", self.state(args))
+        self.assertNotIn("PROVIDER_BODY", out.getvalue())
+
+    def test_polling_retries_only_once_and_preserves_id(self):
+        client, factory = fake_session(request=response(500, json_error=True))
+        path = self.root / "state.json"
+        m.save(path, {"task_id": "task_old", "phase": "queued"})
+        with patch.object(m, "session", factory), patch.object(m, "sleep"), self.assertRaises(m.UserError):
+            m.status(argparse.Namespace(state=path, direct=False, wait=40))
+        self.assertEqual([c.args[0] for c in client.request.call_args_list], ["GET", "GET"])
+        self.assertEqual(json.loads(path.read_text())["task_id"], "task_old")
+
+    def test_auth_failure_on_model_list_stops_before_upload_and_generation(self):
+        for code in (400, 401, 403, 429):
+            client, factory = fake_session(get=response(code, {"error": {"message": "private"}}))
+            args = self.args("denied", "gpt-image")
+            args.image = [self.root / "private.png"]
+            with (self.subTest(code=code), patch.object(m, "session", factory),
+                  patch.object(m, "upload_tmpfiles") as upload, self.assertRaises(m.UserError) as err):
+                m.submit(args)
+            self.assertIn(str(code), str(err.exception))
+            self.assertNotIn("private", str(err.exception))
+            self.assertFalse(args.out_dir.exists())
+            upload.assert_not_called()
+            client.get.assert_called_once()
+            client.post.assert_not_called()
+            client.request.assert_not_called()
+
+    def test_query_refusal_does_not_suggest_resubmission_or_lose_id(self):
+        path = self.root / "state.json"
+        m.save(path, {"task_id": "task_old", "phase": "queued"})
+        for reply in (response(403, {"error": {"message": "private"}}), response(404, json_error=True)):
+            client, factory = fake_session(request=reply)
+            with patch.object(m, "session", factory), self.assertRaises(m.UserError) as err:
+                m.status_once(argparse.Namespace(state=path, direct=False))
+            self.assertIn("Keep the task ID", str(err.exception))
+            self.assertNotIn("private", str(err.exception))
+            self.assertEqual(client.request.call_args.args, ("GET", "https://apinebula.cc/v1/image-tasks/task_old?detail=true"))
+            self.assertEqual(json.loads(path.read_text())["task_id"], "task_old")
 
     def test_empty_400_on_model_list_stops_before_paid_request(self):
         client, factory = fake_session(get=response(400, json_error=True),
