@@ -87,7 +87,7 @@ class WorkflowTests(WorkflowCase):
         self.assertEqual(client.generate_presigned_url.call_args.kwargs["ExpiresIn"], 86400)
         self.assertEqual(call.call_args.args[1], "/edits")
         self.assertIn("signature=secret", call.call_args.args[4]["images"][0]["image_url"])
-        state = self.state_args().state.read_text()
+        state = self.state_args().state.read_text(encoding="utf-8")
         self.assertNotIn("signature", state)
         self.assertNotIn("test-key", state)
 
@@ -107,7 +107,7 @@ class WorkflowTests(WorkflowCase):
             with self.assertRaises(ConnectionError):
                 m.submit(self.args)
             self.assertEqual(call.call_count, 1)
-        state = json.loads(self.state_args().state.read_text())
+        state = json.loads(self.state_args().state.read_text(encoding="utf-8"))
         self.assertEqual(state["phase"], "submission_outcome_unknown")
         with patch.object(m, "api_call") as call:
             with self.assertRaises(m.UserError):
@@ -143,7 +143,7 @@ class WorkflowTests(WorkflowCase):
         with patch.object(m, "api_call", return_value=result), patch.object(m, "download", side_effect=ConnectionError):
             with self.assertRaises(ConnectionError):
                 m.status(self.state_args())
-        self.assertEqual(json.loads(self.state_args().state.read_text())["task_id"], "task_test")
+        self.assertEqual(json.loads(self.state_args().state.read_text(encoding="utf-8"))["task_id"], "task_test")
 
     def test_invalid_reference_urls_rejected(self):
         for url in ("data:image/png;base64,eA==", "file:///tmp/a.png", "http://example.com/a.png", "https://user:secret@example.com/a"):
@@ -192,7 +192,7 @@ class WorkflowTests(WorkflowCase):
 
         with patch.object(m, "IS_WINDOWS", True), patch.object(m.subprocess, "check_output", return_value="DOMAIN\\tester\n"), patch.object(m.subprocess, "run", side_effect=acl):
             m.private_file(path, "test-secret")
-        self.assertEqual(path.read_text(), "test-secret")
+        self.assertEqual(path.read_text(encoding="utf-8"), "test-secret")
 
     def test_windows_acl_failure_writes_no_secret(self):
         path = self.root / "key"
@@ -207,14 +207,14 @@ class WorkflowTests(WorkflowCase):
         args = self.state_args()
         with self.assertRaises(m.UserError):
             m.cleanup(args)
-        state = json.loads(args.state.read_text())
+        state = json.loads(args.state.read_text(encoding="utf-8"))
         state.update(phase="completed", uploads=[{"endpoint": "https://store.example.com", "bucket": "b", "key": "codex-image-reference/" + "a" * 32 + ".png"}])
         m.save(args.state, state)
         client = MagicMock()
         with patch.object(m, "storage", return_value={"endpoint": "https://store.example.com", "bucket": "b"}), patch.object(m, "storage_client", return_value=client):
             m.cleanup(args)
         client.delete_object.assert_called_once()
-        self.assertEqual(json.loads(args.state.read_text())["uploads"], [])
+        self.assertEqual(json.loads(args.state.read_text(encoding="utf-8"))["uploads"], [])
 
 
 class ContinuationTests(WorkflowCase):
@@ -222,7 +222,7 @@ class ContinuationTests(WorkflowCase):
         self.create()
         output = self.args.out_dir / "image.png"
         Image.new("RGB", (20, 20), "blue").save(output)
-        state = json.loads(self.state_args().state.read_text())
+        state = json.loads(self.state_args().state.read_text(encoding="utf-8"))
         state.update(phase="completed", output="image.png", size=[20, 20])
         m.save(self.state_args().state, state)
         return self.state_args().state
@@ -242,7 +242,7 @@ class ContinuationTests(WorkflowCase):
         self.assertEqual([x[0] for x in requests], ["GET", "POST"])
         self.assertEqual(requests[-1][1], "/edits")
         self.assertEqual(requests[-1][2]["images"], [{"image_url": "https://cdn.example.com/fresh.png?token=private"}])
-        state = json.loads((self.args.out_dir / "state.json").read_text())
+        state = json.loads((self.args.out_dir / "state.json").read_text(encoding="utf-8"))
         self.assertEqual(Path(state["parent_state"]), parent.resolve())
         self.assertNotIn("token=private", json.dumps(state))
 
@@ -257,13 +257,13 @@ class ContinuationTests(WorkflowCase):
         response = {"status": "completed", "detail": {"data": [{"download_url": "https://cdn.example.com/out.png"}]}}
         with patch.object(m, "api_call", return_value=response), patch.object(m, "download", side_effect=downloaded):
             m.status(self.state_args())
-        selected = json.loads(sessionfile.read_text())
+        selected = json.loads(sessionfile.read_text(encoding="utf-8"))
         self.assertEqual(Path(selected["latest_state"]), self.state_args().state.resolve())
         self.args.out_dir = self.root / "failed-later"
         self.create({"id": "task_failed", "status": "queued"})
         with patch.object(m, "api_call", return_value={"status": "failed"}):
             m.status(self.state_args())
-        self.assertEqual(json.loads(sessionfile.read_text()), selected)
+        self.assertEqual(json.loads(sessionfile.read_text(encoding="utf-8")), selected)
 
     def test_continue_uses_session_selection_and_fails_if_missing(self):
         self.args.continue_latest = True
@@ -281,7 +281,7 @@ class ContinuationTests(WorkflowCase):
             return {"id": "task_continued", "status": "queued"}
         with patch.object(m, "api_call", side_effect=api):
             m.submit(self.args)
-        self.assertEqual(json.loads((self.args.out_dir / "state.json").read_text())["parent_state"], str(parent.resolve()))
+        self.assertEqual(json.loads((self.args.out_dir / "state.json").read_text(encoding="utf-8"))["parent_state"], str(parent.resolve()))
 
     def test_chat_sessions_do_not_share_latest(self):
         with patch.dict(m.os.environ, {"CODEX_THREAD_ID": "chat-a"}):
@@ -301,13 +301,13 @@ class ContinuationTests(WorkflowCase):
 
     def test_rechecking_older_success_does_not_replace_newer_selection(self):
         parent = self.completed_parent()
-        state = json.loads(parent.read_text())
+        state = json.loads(parent.read_text(encoding="utf-8"))
         state["completed_at"] = "2026-10-27T10:00:00+00:00"
         m.save(parent, state)
         selection = {"latest_state": str(self.root / "newer/state.json"), "completed_at": "2026-10-27T11:00:00+00:00"}
         m.save(self.args.session_file, selection)
         m.remember_result(parent, state)
-        self.assertEqual(json.loads(self.args.session_file.read_text()), selection)
+        self.assertEqual(json.loads(self.args.session_file.read_text(encoding="utf-8")), selection)
 
     def test_unavailable_parent_does_not_submit_paid_request(self):
         parent = self.completed_parent()
@@ -358,7 +358,7 @@ class TemporaryUploadTests(WorkflowCase):
         with patch.object(m, "storage", side_effect=AssertionError("Default must not require S3")), patch.object(m, "upload_tmpfiles", return_value=("https://tmpfiles.org/dl/42/ref.png", {"provider": "tmpfiles", "expires_at": "2026-10-27T12:00:00+00:00"}), create=True):
             call = self.create()
         self.assertEqual(call.call_args.args[4]["images"], [{"image_url": "https://tmpfiles.org/dl/42/ref.png"}])
-        state = json.loads(self.state_args().state.read_text())
+        state = json.loads(self.state_args().state.read_text(encoding="utf-8"))
         self.assertEqual(state["uploads"][0]["provider"], "tmpfiles")
 
     def test_cli_local_image_defaults_to_tmpfiles_and_allows_s3_override(self):
@@ -453,16 +453,16 @@ class RecoveryAndPollingTests(WorkflowCase):
         self.assertEqual(client.post.call_count, 1)
         self.assertEqual(api.call_count, 1)
         self.assertEqual(api.call_args.args[4]["images"], [{"image_url": direct_url}])
-        state = json.loads(self.state_args().state.read_text())
+        state = json.loads(self.state_args().state.read_text(encoding="utf-8"))
         self.assertEqual(state["task_id"], "task_resumed")
-        self.assertNotIn(page_url, self.state_args().state.read_text())
-        self.assertNotIn(direct_url, self.state_args().state.read_text())
+        self.assertNotIn(page_url, self.state_args().state.read_text(encoding="utf-8"))
+        self.assertNotIn(direct_url, self.state_args().state.read_text(encoding="utf-8"))
         self.assertFalse((self.args.out_dir / "resume.json").exists())
 
     def test_resume_refuses_uncertain_or_submitted_task_before_any_network(self):
         self.create()
         for phase, task in (("submission_outcome_unknown", None), ("queued", "task_test")):
-            state = json.loads(self.state_args().state.read_text())
+            state = json.loads(self.state_args().state.read_text(encoding="utf-8"))
             state["phase"] = phase
             state.pop("task_id", None)
             if task:
@@ -491,7 +491,7 @@ class RecoveryAndPollingTests(WorkflowCase):
         self.create()
         output = self.args.out_dir / "image.png"
         Image.new("RGB", (12, 12)).save(output)
-        state = json.loads(self.state_args().state.read_text())
+        state = json.loads(self.state_args().state.read_text(encoding="utf-8"))
         state.update(phase="completed", output="image.png", size=[12, 12])
         m.save(self.state_args().state, state)
         with patch.object(m, "api_call", side_effect=AssertionError("No network for saved result")), patch.object(m, "get_key", side_effect=AssertionError("No key needed")):
@@ -516,7 +516,7 @@ class RecoveryAndPollingTests(WorkflowCase):
             self.assertEqual(m.main_with_args(["status", "--state", str(self.state_args().state), "--wait", "25", "--interval", "10"]), 0)
         self.assertEqual(now[0], 25)
         self.assertTrue(all(c.args[0] == "GET" for c in api.call_args_list))
-        self.assertEqual(json.loads(self.state_args().state.read_text())["task_id"], "task_test")
+        self.assertEqual(json.loads(self.state_args().state.read_text(encoding="utf-8"))["task_id"], "task_test")
 
     def test_wait_stops_immediately_on_failed_task(self):
         self.create()

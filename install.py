@@ -55,6 +55,10 @@ def install(hosts, destination=None, dependencies=True):
 
 
 if __name__ == "__main__":
+    # Redirected Windows streams may use a code page that cannot print the skill path.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", choices=["codex", "claude", "both"], default="codex",
                         help="codex: ~/.agents/skills; claude: ~/.claude/skills; both")

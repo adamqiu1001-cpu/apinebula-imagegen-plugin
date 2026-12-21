@@ -1,5 +1,6 @@
 """Ensure the two marketplaces and the plain installer ship only runtime files."""
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -36,7 +37,9 @@ class DistributionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="技能 安装 ") as tmp:
             target = Path(tmp) / "apinebula-imagegen"
             cmd = [sys.executable, str(INSTALLER), "--no-deps", "--destination", str(target)]
-            subprocess.run(cmd, capture_output=True, check=True)
+            result = subprocess.run(cmd, capture_output=True, check=True,
+                                    env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+            self.assertIn(str(target), result.stdout.decode("utf-8"))
             self.assertEqual(files_under(target), FILES)
             self.assertFalse(any("tests" in Path(p).parts for p in FILES))
             # Simulate a leftover test suite from a previous installation.

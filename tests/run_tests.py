@@ -12,4 +12,4 @@ if __name__ == "__main__":
     python = runpy.run_path(str(LAUNCHER))["ensure_env"]()
     if not any(TESTS.glob("test_*.py")):
         sys.exit("No tests found")
-    sys.exit(subprocess.call([str(python), "-B", "-m", "unittest", "discover", "-s", str(TESTS), "-b"]))
+    sys.exit(subprocess.call([str(python), "-X", "utf8", "-B", "-m", "unittest", "discover", "-s", str(TESTS), "-b"]))

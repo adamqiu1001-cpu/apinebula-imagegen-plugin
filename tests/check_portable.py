@@ -17,7 +17,7 @@ def check_package(root):
                if not k.startswith(("APINEBULA_", "PYTHON", "AWS_"))}
         env.update(HOME=str(home), USERPROFILE=str(home), LOCALAPPDATA=str(home / "Local"))
         if windows:
-            env["PATH"] = str(Path(env["SystemRoot"]) / "System32")
+            env["PATH"] = str(Path(env["SYSTEMROOT"]) / "System32")
         else:
             env["PATH"] = "/usr/bin:/bin"
 
