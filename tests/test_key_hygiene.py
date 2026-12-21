@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch, MagicMock
 
-SPEC = importlib.util.spec_from_file_location("apinebula_image_keys", Path(__file__).parents[1] / "scripts/apinebula_image.py")
+SPEC = importlib.util.spec_from_file_location("apinebula_image_keys", Path(__file__).parents[1] / "plugin/skills/apinebula-imagegen/scripts/apinebula_image.py")
 m = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(m)
 

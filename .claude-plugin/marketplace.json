@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "apinebula-imagegen",
-      "source": "./",
+      "source": "./plugin",
       "description": "APINebula image generation and editing with GPT Image, image2-4k or nanobanana (Gemini) models",
       "category": "productivity"
     }

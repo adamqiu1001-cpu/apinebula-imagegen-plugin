@@ -14,7 +14,7 @@ from requests import Response
 from requests.exceptions import ConnectionError, ConnectTimeout, ProxyError, ReadTimeout, SSLError
 from urllib3.exceptions import ReadTimeoutError
 
-SPEC = importlib.util.spec_from_file_location("apinebula_image_nb", Path(__file__).parents[1] / "scripts/apinebula_image.py")
+SPEC = importlib.util.spec_from_file_location("apinebula_image_nb", Path(__file__).parents[1] / "plugin/skills/apinebula-imagegen/scripts/apinebula_image.py")
 m = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(m)
 

@@ -2,7 +2,7 @@
 """Install the skill as a plain (non-plugin) skill for Codex and/or Claude Code.
 
 Prefer the plugin install described in README.md. This copies
-skills/apinebula-imagegen/ without any personal credentials and prepares the
+plugin/skills/apinebula-imagegen/ without any personal credentials and prepares the
 shared Python environment through scripts/run.py.
 """
 import argparse
@@ -11,7 +11,11 @@ import shutil
 import subprocess
 import sys
 
-SOURCE = Path(__file__).resolve().parent / "skills" / "apinebula-imagegen"
+SOURCE = Path(__file__).resolve().parent / "plugin" / "skills" / "apinebula-imagegen"
+SKILL_FILES = (
+    "SKILL.md", "agents/openai.yaml", "requirements.txt", "requirements.lock",
+    "references/api.md", "references/setup.md", "scripts/apinebula_image.py", "scripts/run.py",
+)
 TARGETS = {
     # Codex (CLI and ChatGPT desktop) personal skills location.
     "codex": Path.home() / ".agents" / "skills" / SOURCE.name,
@@ -23,7 +27,14 @@ TARGETS = {
 def copy_skill(target):
     if target.exists():
         raise SystemExit(f"{target} already exists. Preserve it and review an update manually, or pass --destination.")
-    shutil.copytree(SOURCE, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".venv"))
+    for name in SKILL_FILES:
+        if not (SOURCE / name).is_file():
+            raise SystemExit(f"Missing skill file: {name}. Download and extract the complete package.")
+    target.mkdir(parents=True)
+    for name in SKILL_FILES:
+        dest = target / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(SOURCE / name, dest)
     print("Skill copied to:", target, flush=True)
 
 
