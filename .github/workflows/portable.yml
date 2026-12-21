@@ -1,0 +1,50 @@
+name: Portable installers
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: macos
+          - os: windows-latest
+            target: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run offline regression suite
+        run: python tests/run_tests.py
+      - name: Build with pinned dependencies
+        run: python -B packaging/build_packages.py ${{ matrix.target }}
+      - name: Check extracted Mac package
+        if: runner.os == 'macOS'
+        run: |
+          ditto -x -k dist/*.zip extracted
+          python tests/check_portable.py extracted/APINebula-*
+      - name: Check extracted Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Expand-Archive -Path dist/*.zip -DestinationPath extracted
+          $package = Get-ChildItem -Path extracted -Directory
+          python tests/check_portable.py $package.FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-${{ matrix.target }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+          compression-level: 0
