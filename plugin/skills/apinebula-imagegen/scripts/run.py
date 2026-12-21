@@ -8,7 +8,7 @@ Override with APINEBULA_IMAGEGEN_HOME. Progress goes to stderr; stdout stays JSO
 
   python3 run.py <apinebula_image.py arguments>
   python3 run.py --setup       create/verify the environment only
-  python3 run.py --self-test   run the offline tests (no key, no paid requests)
+  python3 run.py --self-test   check imports and CLI startup (no key or image request)
 """
 import glob
 import hashlib
@@ -115,8 +115,13 @@ def main(argv):
         sys.stdout.write('{"ready": true, "python": %s}\n' % __import__("json").dumps(str(python)))
         return 0
     if argv[:1] == ["--self-test"]:
-        return subprocess.call([str(python), "-m", "unittest", "discover", "-s", str(SKILL / "tests")],
-                               cwd=str(data_root()))
+        checks = (["-c", "import boto3, requests; from PIL import Image"], [str(SCRIPT), "submit", "--help"])
+        for args in checks:
+            if subprocess.call([str(python), "-I", "-B", *args], stdout=subprocess.DEVNULL):
+                sys.stdout.write('{"ready": false, "error": "Runtime check failed"}\n')
+                return 1
+        sys.stdout.write('{"ready": true, "checks": ["imports", "submit --help"]}\n')
+        return 0
     return subprocess.call([str(python), str(SCRIPT)] + argv)
 
 

@@ -5,3 +5,11 @@
 *.jpg binary
 *.webp binary
 *.zip binary
+
+# Keep development files out of source archives used for installation.
+/tests export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/.python-version export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore

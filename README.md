@@ -20,26 +20,30 @@
 
 需要 Python 3.10+、网络，以及每人自己的 APINebula Key（每个分组一把）。
 
+从 2.2.1 起，两种插件只安装 `plugin/` 下的内容。下面的首次安装命令使用 `--sparse`，让 Git 跳过开发测试目录。完整克隆仓库仍会检出 `tests/`。旧版客户端不支持此选项时，可用下方 ZIP 安装。
+
 ### Claude Code
 
 ```text
-claude plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin
+claude plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin --sparse .claude-plugin plugin
 claude plugin install apinebula-imagegen@apinebula
 ```
 
-或在会话里输入 `/plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin`，再 `/plugin install apinebula-imagegen@apinebula`。终端、桌面版 Code 标签页和 VS Code 共用这份安装。
+终端、桌面版 Code 标签页和 VS Code 共用这份安装。
 
 ### Codex / ChatGPT 桌面版
 
 ```text
-codex plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin
+codex plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin --sparse .agents/plugins --sparse plugin
 ```
 
 然后在 ChatGPT 桌面版的插件目录（或 Codex CLI 的 `/plugins`）安装 **APINebula ImageGen**，新开对话。
 
 ### 不用插件
 
-克隆仓库后运行 `python3 install.py --host both`（Windows：`py -3 install.py --host both`），把技能复制到 `~/.agents/skills/` 和 `~/.claude/skills/`。只要一边就用 `--host codex` 或 `--host claude`。不要和插件版同时装。
+[下载 ZIP](https://github.com/adamqiu1001-cpu/apinebula-imagegen-plugin/archive/refs/heads/main.zip) 并解压，在含 `install.py` 的目录运行 `python3 install.py --host both`（Windows：`py -3 install.py --host both`），把技能复制到 `~/.agents/skills/` 和 `~/.claude/skills/`。只要一边就用 `--host codex` 或 `--host claude`。不要和插件版同时装。
+
+安装器只复制 8 个运行文件。已有同名普通技能时，请先将旧目录移到技能目录之外备份，再安装到空位置。直接覆盖可能留下旧文件。插件版更新见[安装与配置](plugin/skills/apinebula-imagegen/references/setup.md)。
 
 ## 配置 Key
 
@@ -69,16 +73,17 @@ Banana 图生图默认优化本地参考图（包括用上一张续改）：符�
 
 Banana 或 GPT 4K 请求中断时，先保留输出目录中的 `state.json`，用 `submission_started_at` 核对平台用量。`diagnostic` 只记录失败阶段、错误类别、耗时和已收到的 HTTP 状态；没有可查询的任务编号，也不会自动重发。
 
-详见 [安装与配置](skills/apinebula-imagegen/references/setup.md)、[Skill 指令](skills/apinebula-imagegen/SKILL.md)、[验证记录](验证记录.md)。
+详见 [安装与配置](plugin/skills/apinebula-imagegen/references/setup.md)、[Skill 指令](plugin/skills/apinebula-imagegen/SKILL.md)、[验证记录](验证记录.md)。
 
 ## 仓库结构
 
 ```text
-.claude-plugin/plugin.json        Claude Code 插件清单
+plugin/.claude-plugin/plugin.json  Claude Code 插件清单
 .claude-plugin/marketplace.json   Claude Code marketplace（name: apinebula）
-.codex-plugin/plugin.json         Codex 插件清单（含界面信息）
+plugin/.codex-plugin/plugin.json   Codex 插件清单（含界面信息）
 .agents/plugins/marketplace.json  Codex marketplace（name: apinebula）
-skills/apinebula-imagegen/        两边共用的技能：SKILL.md、scripts/、references/、tests/
+plugin/skills/apinebula-imagegen/  两边共用的技能和运行依赖清单
+tests/                            开发回归测试，仅完整克隆时提供
 install.py                        不用插件时的普通技能安装器
 ```
 
@@ -87,14 +92,15 @@ install.py                        不用插件时的普通技能安装器
 源码是 Python 脚本，不需要编译，也没有安装包产物。维护用 `.python-version` 里的 Python 3.13，日常使用支持 3.10+。
 
 ```text
-python3 skills/apinebula-imagegen/scripts/run.py --setup       # 建 Python 环境（放在用户目录，不进仓库）
-python3 skills/apinebula-imagegen/scripts/run.py --self-test   # 运行离线测试，不需要 Key，不产生费用
-claude plugin validate .                                       # 检查 Claude Code 插件清单
+python3 plugin/skills/apinebula-imagegen/scripts/run.py --self-test  # 检查依赖导入和命令启动
+python3 tests/run_tests.py  # 完整克隆后运行离线回归测试，无需 Key
+claude plugin validate .
+claude plugin validate ./plugin
 ```
 
 Windows 把 `python3` 换成 `py -3`。
 
-- 发版时同时改 `.claude-plugin/plugin.json` 和 `.codex-plugin/plugin.json` 的 `version`，两边才会拉到更新。
+- 发版时同时改 `plugin/.claude-plugin/plugin.json` 和 `plugin/.codex-plugin/plugin.json` 的 `version`，两边才会拉到更新。
 - 依赖改动时 `requirements.txt` 和 `requirements.lock` 一起改；启动器检测到 lock 变化会自动重建环境。
 
 ## 多台电脑协作

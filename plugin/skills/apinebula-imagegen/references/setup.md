@@ -10,28 +10,28 @@ Python 3.10+。macOS 用 `python3 --version` 检查；Windows 用 `py -3 --versi
 
 ### 作为插件（推荐）
 
-仓库根目录同时带 Claude Code 和 Codex 的插件清单与 marketplace，两边装的是同一个 `skills/apinebula-imagegen/`。
+两个插件市场都从仓库的 `plugin/` 目录安装。首次添加市场时，以下命令用 `--sparse` 限制检出目录，跳过开发测试。已添加过市场的用户可直接更新，旧的完整市场副本仍可能保留测试文件。
 
 Claude Code（终端或桌面版 Code 标签页共用设置）：
 
 ```text
-claude plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin
+claude plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin --sparse .claude-plugin plugin
 claude plugin install apinebula-imagegen@apinebula
 ```
 
-会话里也可以用 `/plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin` 和 `/plugin install apinebula-imagegen@apinebula`。更新：`claude plugin marketplace update apinebula` 后 `claude plugin update apinebula-imagegen@apinebula`。
+更新：`claude plugin marketplace update apinebula` 后 `claude plugin update apinebula-imagegen@apinebula`。
 
 Codex（ChatGPT 桌面版里的 Codex 和 Codex CLI 共用）：
 
 ```text
-codex plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin
+codex plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin --sparse .agents/plugins --sparse plugin
 ```
 
 然后在 ChatGPT 桌面版的插件目录（或 CLI 里的 `/plugins`）找到 APINebula ImageGen 并安装。更新：`codex plugin marketplace upgrade apinebula`。安装或更新后新开对话。
 
 ### 作为普通技能
 
-不想用插件时，在仓库根目录运行安装器，它只复制 `skills/apinebula-imagegen/` 并准备 Python 环境：
+在仓库根目录运行安装器即可安装普通技能。安装器只复制 `plugin/skills/apinebula-imagegen/` 中的 8 个运行文件，并准备 Python 环境。
 
 - macOS：`python3 install.py --host claude`（Claude Code，装到 `~/.claude/skills/`）或 `--host codex`（装到 `~/.agents/skills/`），`--host both` 两边都装。
 - Windows PowerShell：`py -3 install.py --host both`。
@@ -45,7 +45,7 @@ codex plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin
 - macOS/Linux：`~/.local/share/apinebula-imagegen/venv-<版本>-<哈希>/`
 - Windows：`%LOCALAPPDATA%\apinebula-imagegen\venv-<版本>-<哈希>\`
 
-`requirements.lock` 变化时自动重建并删除旧环境。可用 `APINEBULA_IMAGEGEN_HOME` 改位置。`python3 run.py --setup` 只建环境；`python3 run.py --self-test` 跑离线测试（不需要 Key，不产生费用）。
+`requirements.lock` 变化时自动重建并删除旧环境。可用 `APINEBULA_IMAGEGEN_HOME` 改位置。`python3 run.py --setup` 只建环境；`python3 run.py --self-test` 检查依赖导入和提交命令能否启动，不读取 Key 或提交绘图请求。首次准备依赖需要联网。
 
 ## 配置 Key
 
