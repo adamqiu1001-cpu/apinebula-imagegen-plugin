@@ -1,6 +1,6 @@
 {
   "name": "apinebula-imagegen",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "Generate and edit images through APINebula with asynchronous GPT Image tasks, image2-4k or nanobanana (Gemini). Model aliases follow provider upgrades.",
   "author": {
     "name": "adamqiu1001-cpu",

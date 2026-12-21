@@ -20,11 +20,10 @@ Gemini 的 4K 用 `--image-size 4K`，不要因此切换到 GPT。只提分辨�
 
 ## 运行方式
 
-所有命令都通过本技能的启动器 `scripts/run.py`。它第一次运行时在用户目录建独立 Python 环境（约一分钟），以后直接用；插件更新不会删掉它。
+先确定本技能的实际目录。Codex 取技能列表中本 SKILL.md 的绝对路径所在目录，Claude Code 可用已展开的 `${CLAUDE_SKILL_DIR}`。变量未展开时同样取文件所在目录，命令里不能保留字面变量。下文 `PY RUN` 表示以下完整启动命令，按安装方式替换，保留当前工作目录。
 
-- Claude Code：`RUN="${CLAUDE_SKILL_DIR}/scripts/run.py"`
-- Codex：`${CLAUDE_SKILL_DIR}` 不会被替换。用技能列表里这个 SKILL.md 的绝对路径所在目录，拼出 `<该目录>/scripts/run.py`。**命令里不能留着字面的 `${CLAUDE_SKILL_DIR}`**，否则 shell 会把它展开成空串。
-- 解释器：macOS 用 `python3`，Windows 用 `py -3`（没有就 `python`）。下文 `PY RUN` 代表 `python3 "<run.py 绝对路径>"`，不要原样执行。PowerShell 里带引号的路径前加 `&`。
+- **免装 Python 版优先**。技能根目录有 `run.command`（macOS）或 `run.cmd`（Windows）时，用 `"<技能目录>/run.command"` 或 PowerShell 的 `& "<技能目录>\run.cmd"`。它通过内置环境执行 `scripts/run.py`，无需 Python、pip 或联网安装。启动失败时用同平台安装包检查和修复，不能改走系统 Python。
+- **插件、源码安装**。macOS 用 `python3 "<技能目录>/scripts/run.py"`，Windows 用 `py -3 "<技能目录>\scripts\run.py"`（没有 py 时用 python）。首次使用会在用户目录准备独立环境，插件更新会保留环境。
 - 环境或依赖缺失、启动器报错时读 [安装与配置](references/setup.md)。
 
 ## 分组与 Key

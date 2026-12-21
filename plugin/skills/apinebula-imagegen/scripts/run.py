@@ -7,6 +7,7 @@ every update, so the environment lives in a per-user data folder instead:
 Override with APINEBULA_IMAGEGEN_HOME. Progress goes to stderr; stdout stays JSON.
 
   python3 run.py <apinebula_image.py arguments>
+  Portable installers launch this script with an isolated bundled Python and --bundled.
   python3 run.py --setup       create/verify the environment only
   python3 run.py --self-test   check imports and CLI startup (no key or image request)
 """
@@ -106,8 +107,13 @@ def ensure_env():
 
 
 def main(argv):
+    bundled = argv[:1] == ["--bundled"]
+    if bundled:
+        if not sys.flags.isolated:
+            sys.exit("Use the installed portable launcher.")
+        argv = argv[1:]
     try:
-        python = ensure_env()
+        python = Path(sys.executable) if bundled else ensure_env()
     except subprocess.CalledProcessError:
         sys.stdout.write('{"error": "Creating the Python environment or installing requirements failed; check network/proxy and retry. No image request was sent."}\n')
         return 1
@@ -122,7 +128,8 @@ def main(argv):
                 return 1
         sys.stdout.write('{"ready": true, "checks": ["imports", "submit --help"]}\n')
         return 0
-    return subprocess.call([str(python), str(SCRIPT)] + argv)
+    flags = ["-I", "-B"] if bundled else []
+    return subprocess.call([str(python), *flags, str(SCRIPT), *argv])
 
 
 if __name__ == "__main__":

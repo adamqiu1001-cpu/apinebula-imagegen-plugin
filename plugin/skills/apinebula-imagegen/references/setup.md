@@ -1,14 +1,44 @@
 # 安装与配置
 
-## 环境
+## 免装 Python 版
+
+适用于没有安装 Python 的电脑。使用者需要 Codex 或 Claude Code，实际生图需要网络和对应分组的 APINebula Key。两种客户端可同时安装，同一客户端请先停用同名插件，以免加载两份技能。
+
+1. 从[发布页](https://github.com/adamqiu1001-cpu/apinebula-imagegen-plugin/releases)下载对应系统的成品 ZIP 和同名 `.sha256`，或使用维护者提供的已核验成品。Source code 只含源码。Mac 用 `shasum -a 256 文件名.zip`，Windows PowerShell 用 `Get-FileHash 文件名.zip -Algorithm SHA256`，比对完整哈希。哈希不能证明发布者身份，来源不明时停止。
+2. 完整解压到本地短路径，Windows 避免层级太深。Mac 使用系统归档工具，保留符号链接和执行权限。测试包未经开发者签名或公证，遇安全提示请核实来源并遵循组织策略，不要关闭安全保护。
+3. 可先双击 `Check-Environment.command` 或 `Check-Environment.cmd`，离线检查包内技能、Python、依赖、证书加载和 PNG/JPEG/WebP 读写。不检查账户、余额或客户端能否识别技能。
+4. 双击 `Install.command`（Mac）或 `Install.cmd`（Windows），输入 1 装到 Codex、2 装到 Claude Code、3 两边都装。安装器会提示备份已有的普通技能，确认后才会替换。安装与自检均不提交绘图请求。
+5. 双击 `Configure-Key.command` 或 `Configure-Key.cmd`，选择分组，按提示隐藏输入。已有有效配置可跳过。新开对话试用，安装后不依赖原下载目录。
+
+### 安装后的路径与命令
+
+Codex 用 `~/.agents/skills/apinebula-imagegen/`，Claude Code 用 `~/.claude/skills/apinebula-imagegen/`。下文所有 `python3 "$RUN"` 或 `py -3 "$RUN"` 在免装版中都替换为本机启动器。以下以 Codex 为例，Claude Code 把 `.agents` 换为 `.claude`。
+
+```sh
+"$HOME/.agents/skills/apinebula-imagegen/run.command" --self-test
+"$HOME/.agents/skills/apinebula-imagegen/run.command" configure-key --group nanobanana
+```
+
+```powershell
+& "$HOME\.agents\skills\apinebula-imagegen\run.cmd" --self-test
+& "$HOME\.agents\skills\apinebula-imagegen\run.cmd" configure-key --group nanobanana
+```
+
+### 升级、回退与卸载
+
+- 关闭正在使用技能的任务，下载新成品，重新运行 Install。输入 `YES` 后，旧目录会备份到 `~/.agents/skill-backups/` 或 `~/.claude/skill-backups/`。回退时先把新目录移出 skills，再将备份移回原位置并恢复原目录名 `apinebula-imagegen`。卸载时移出相应技能目录，重新启动客户端。
+- 同一次双端安装共用一份内置环境。Mac 存放在 `~/.local/share/apinebula-imagegen/portable/`，Windows 在 `%LOCALAPPDATA%\apinebula-imagegen\portable\`。每次升级保留旧环境供回退。清理前查看两个客户端及其备份中的 `run.command` 或 `run.cmd`，仅移走没有被引用的子目录。安装、升级与回退均不修改用户密钥。
+- 免装版启动失败时先检查是否完整解压或移动了运行环境，再用原安装包检查和重装。无需安装系统 Python。
+
+## 插件与源码版的环境
 
 Python 3.10+。macOS 用 `python3 --version` 检查；Windows 用 `py -3 --version` 或 `python --version`。没有合适版本时从 https://www.python.org/downloads/ 安装官方版本（Windows 安装时勾选 Python launcher）。macOS 自带的 Command Line Tools 版 `python3` 可能是 3.9：启动器会自动寻找已安装的 3.10+（如 python.org 版），找不到时报错提示。
 
-本包不依赖 bash、curl、Homebrew 或 PowerShell 执行策略。
+插件和源码版不依赖 bash、curl、Homebrew 或 PowerShell 执行策略。
 
-## 安装
+## 安装插件或源码
 
-### 作为插件（推荐）
+### 插件市场
 
 两个插件市场都从仓库的 `plugin/` 目录安装。首次添加市场时，以下命令用 `--sparse` 限制检出目录，跳过开发测试。已添加过市场的用户可直接更新，旧的完整市场副本仍可能保留测试文件。
 
@@ -29,7 +59,7 @@ codex plugin marketplace add adamqiu1001-cpu/apinebula-imagegen-plugin --sparse 
 
 然后在 ChatGPT 桌面版的插件目录（或 CLI 里的 `/plugins`）找到 APINebula ImageGen 并安装。更新：`codex plugin marketplace upgrade apinebula`。安装或更新后新开对话。
 
-### 作为普通技能
+### 源码安装普通技能
 
 在仓库根目录运行安装器即可安装普通技能。安装器只复制 `plugin/skills/apinebula-imagegen/` 中的 8 个运行文件，并准备 Python 环境。
 
@@ -123,7 +153,7 @@ nanobanana 和 image2-4k 的 `submit` 直接返回图片。GPT 4K 固定请求 3
 
 ## 故障恢复
 
-- 启动器报 Python 版本不足：安装 Python 3.10+ 后重试。报依赖安装失败：检查网络/代理后重试，或删除上面的环境目录让它重建。
+- 插件或源码版启动器报 Python 版本不足：安装 Python 3.10+ 后重试。报依赖安装失败：检查网络/代理后重试，或删除上面的环境目录让它重建。
 - 401/403：检查 Key、分组及令牌的「模型可用列表」。用 `models --group ...` 核对，用 `configure-key --group ...` 更新。环境变量已设置时先确认它没有覆盖新文件（`configure-key` 发现同名环境变量时会提示）。
 - 报 "contains ... invisible, space or non-ASCII character(s)" 或 "rejected by the gateway"（HTTP 400 且没有内容）：检查 Key 里的不可见字符和代理设置。重新运行 `configure-key --group ...` 粘贴 Key，成功后输出里的 `length` 应等于 Key 的字符数。终端粘贴标记和 BOM 会被自动去掉；仍报错时换一个终端窗口粘贴，或检查代理是否改写了请求头。
 - gpt-image 提交 400 `api_error`：多半是 Key 属于 nanobanana 分组。用 `models --group gpt-image` 看列表里有没有 `gpt-image-*`。

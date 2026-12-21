@@ -32,9 +32,16 @@ Thumbs.db
 CLAUDE.local.md
 .claude/settings.local.json
 build/
+.build/
 dist/
 
 # Private upload recovery and per-chat selections
 resume.json
 resume.lock
 .apinebula/
+
+# Signing material
+*.p12
+*.pfx
+*.p8
+*.keychain-db
